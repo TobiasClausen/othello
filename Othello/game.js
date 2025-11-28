@@ -1,9 +1,13 @@
 import { Board } from "./board.js";
 
-let board = new Board();
-render(board.fields);
-
-console.dir(board);
+let board;
+// Guard DOM related initialization so importing this module for tests doesn't
+// trigger DOM operations that are unavailable in the test environment.
+if (typeof document !== "undefined") {
+  board = new Board();
+  render(board.fields);
+  console.dir(board);
+}
 
 function deleteChildren(container) {
   while (container.firstChild) {
@@ -36,6 +40,9 @@ function randomMove(board, player) {
   const move = randomElement([...moves]);
   return move;
 }
+
+// export functions for testing (stubbing / spying)
+export { randomMove, opponentMove };
 
 function render(fields) {
   const boardDiv = document.getElementById("board");

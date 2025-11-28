@@ -1,5 +1,6 @@
 import { expect } from "jsr:@std/expect";
 import { Board } from "./board.js";
+import { randomMove } from "./game.js";
 
 Deno.test("gültiger Zug für Spieler 1", () => {
   const b = new Board();
@@ -61,4 +62,62 @@ Deno.test("Unentschieden", () => {
   const result = b.result();
   expect(result.finished).toBe(true);
   expect(result.tied).toBe(true);
+});
+
+// -----------------------------
+
+Deno.test(
+  "randomMove returns undefined when there're no moves (Fake/Stub)",
+  () => {
+    let calls = 0;
+    const fakeBoard = {
+      validMoves(player) {
+        calls++;
+        return new Set();
+      },
+    };
+    const move = randomMove(fakeBoard, 2);
+    expect(move).toBe(undefined);
+    expect(calls).toBe(1);
+  }
+);
+
+Deno.test(
+  "randomMove deterministically picks an element (stubbed Math.random)",
+  () => {
+    const oldRandom = Math.random;
+    try {
+      Math.random = () => 0; // always pick first element
+      const fakeBoard = {
+        validMoves(player) {
+          return new Set([
+            [2, 3],
+            [4, 5],
+          ]);
+        },
+      };
+      const move = randomMove(fakeBoard, 1);
+      expect(move).toEqual([2, 3]);
+    } finally {
+      Math.random = oldRandom;
+    }
+  }
+);
+
+Deno.test("isValidMove calls validMoves under the hood (spy)", () => {
+  const b = new Board();
+  const original = Board.prototype.validMoves;
+  let called = 0;
+  try {
+    Board.prototype.validMoves = function (player) {
+      called++;
+      return original.call(this, player);
+    };
+    // Use known valid coordinates that the initial board has
+    const result = b.isValidMove(1, 2, 3);
+    expect(typeof result).toBe("boolean");
+    expect(called).toBe(1);
+  } finally {
+    Board.prototype.validMoves = original;
+  }
 });
